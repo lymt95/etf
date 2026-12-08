@@ -58,7 +58,11 @@ jobs:
           git add docs/data/etf_shares.json
           # 当天数据无变化（节假日 / 未更新）时不产生空提交
           git diff --staged --quiet || git commit -m "Update ETF share data $(date +%Y-%m-%d)" -s
-          git push
+          # 重跑（re-run）时本地落后于远端（上次运行已推送过），直推会被拒；失败则对齐后重试
+          if ! git push; then
+            git pull --rebase -X theirs --autostash origin "${GITHUB_REF_NAME}"
+            git push
+          fi
 
       # ---------- 以下为原本 pages.yml 的部署步骤 ----------
       - name: 配置 Pages
